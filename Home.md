@@ -13,5 +13,34 @@ RUN ln -s /opt/server/nginx/sbin/nginx /usr/local/sbin/nginx
 RUN cd /opt/ && wget http://luarocks.github.io/luarocks/releases/luarocks-2.4.3.tar.gz && tar zxvf luarocks-2.4.3.tar.gz && cd luarocks-2.4.3 && ./configure && make build && make install 
 RUN luarocks install luafilesystem
 ```
+# nginx.conf
+```
+worker_processes  1;
+events {
+	worker_connections  1024;
+}
 
-
+http {
+	include       mime.types;
+	default_type  application/octet-stream;
+	sendfile        on;
+	lua_code_cache off;
+	lua_package_path "/opt/waf/waf/?.lua;;"; 
+	lua_shared_dict rules_dict 20m;
+	lua_shared_dict white_dict 20m;
+	lua_shared_dict black_dict 20m;
+	lua_shared_dict config_dict 20m;
+	init_by_lua_file  /opt/waf/waf/init.lua;
+	server {
+		listen       80;
+		server_name  localhost;
+#error_log /tmp/error.log debug;
+		access_by_lua_file /opt/waf/waf/waf.lua;
+		log_by_lua_file /opt/waf/waf/log.lua;
+		location / {
+			proxy_pass   http://192.168.8.89:8888;
+		}
+	}
+}
+```
+# WAF架构图
